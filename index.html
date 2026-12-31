@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta id="viewportMeta" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0" />
+  <title>Dashboard Turnamen 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    (function () {
+      try {
+        if (typeof window.requestApproval !== 'function') {
+          window.requestApproval = function ({ title = 'Konfirmasi', message = 'Lanjutkan?', confirmLabel = 'Ya', variant = 'primary' } = {}) {
+            return new Promise((resolve) => {
+              const old = document.getElementById('approvalModalBackdrop');
+              if (old) old.remove();
+
+              const backdrop = document.createElement('div');
+              backdrop.id = 'approvalModalBackdrop';
+              backdrop.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4';
+
+              const btnCls = variant === 'danger'
+                ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                : 'bg-sky-700 hover:bg-sky-800 text-white';
+
+              const card = document.createElement('div');
+              card.className = 'w-full max-w-md rounded-xl bg-white p-5 shadow-xl border border-slate-200';
+
+              const h = document.createElement('h3');
+              h.className = 'text-base font-semibold text-slate-900';
+              h.textContent = String(title);
+
+              const p = document.createElement('p');
+              p.className = 'mt-2 text-sm text-slate-600';
+              p.textContent = String(message);
+
+              const row = document.createElement('div');
+              row.className = 'mt-5 flex justify-end gap-2';
+
+              const cancel = document.createElement('button');
+              cancel.type = 'button';
+              cancel.className = 'rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50';
+              cancel.textContent = 'Batal';
+
+              const ok = document.createElement('button');
+              ok.type = 'button';
+              ok.className = `rounded-lg px-3.5 py-2 text-sm font-medium ${btnCls}`;
+              ok.textContent = String(confirmLabel);
+
+              const done = (val) => {
+                backdrop.remove();
+                resolve(val);
+              };
+
+              cancel.addEventListener('click', () => done(false));
+              ok.addEventListener('click', () => done(true));
+              backdrop.addEventListener('click', (e) => {
+                if (e.target === backdrop) done(false);
+              });
+
+              row.append(cancel, ok);
+              card.append(h, p, row);
+              backdrop.appendChild(card);
+              document.body.appendChild(backdrop);
+            });
+          };
+        }
+      } catch (err) {
+        console.error('Approval helper init error:', err);
+      }
+    })();
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+
+    .bracket-wrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 12px;
+    }
+
+    .bracket-sheet {
+      min-width: 980px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+    }
+
+    .bracket-top-title {
+      background: #e2ecf5;
+      color: #0f172a;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid #cbd5e1;
+      text-transform: uppercase;
+    }
+
+    .bracket-grid {
+      display: grid;
+      grid-template-columns: minmax(210px, 1fr) 44px minmax(210px, 1fr) 44px minmax(210px, 1fr) 44px minmax(205px, 1fr);
+      align-items: stretch;
+      padding: 0.85rem;
+      gap: 0;
+    }
+
+    .bracket-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bracket-col-header {
+      text-align: left;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: #1e3346;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid #1e3346;
+      height: 36px;
+      display: flex;
+      align-items: center;
+    }
+
+    .bracket-col-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+    }
+
+    .bracket-match-pair {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 0.45rem;
+      padding: 0.35rem 0;
+    }
+
+    .bracket-box {
+      background: #e7eff5;
+      border: 1px solid #94a3b8;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      height: 40px;
+      display: flex;
+      align-items: center;
+    }
+
+    .bracket-box.champion {
+      background: #dcfce7;
+      border-color: #65a30d;
+      color: #14532d;
+      font-weight: 700;
+    }
+
+    .bracket-box.pair-1 { background: #dbeafe; border-color: #3b82f6; color: #1e3a8a; }
+    .bracket-box.pair-2 { background: #fef3c7; border-color: #d97706; color: #78350f; }
+    .bracket-box.pair-3 { background: #ede9fe; border-color: #8b5cf6; color: #4c1d95; }
+    .bracket-box.pair-4 { background: #fce7f3; border-color: #ec4899; color: #831843; }
+
+    .bracket-conn-col {
+      display: flex;
+      flex-direction: column;
+      padding-top: 36px;
+    }
+
+    .bracket-conn-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+    }
+
+    .bracket-conn-group {
+      flex: 1;
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      padding: 18% 0;
+      position: relative;
+    }
+
+    .bracket-conn-group.sf-to-final { padding: 20% 0; }
+    .bracket-conn-group.final-to-champ { padding: 24% 0; }
+
+    .bracket-conn-top,
+    .bracket-conn-bottom {
+      position: relative;
+      border-right: 2px solid #334155;
+    }
+
+    .bracket-conn-top::before,
+    .bracket-conn-bottom::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      border-top: 2px solid #334155;
+    }
+
+    .bracket-conn-group.champ-conn .bracket-conn-top,
+    .bracket-conn-group.champ-conn .bracket-conn-bottom {
+      border-right-color: #4d7c0f;
+    }
+
+    .bracket-conn-group.champ-conn .bracket-conn-top::before,
+    .bracket-conn-group.champ-conn .bracket-conn-bottom::before {
+      border-color: #4d7c0f;
+    }
+
+    #ownerWatermark {
+      position: fixed;
+      top: 8px;
+      right: 12px;
+      z-index: 60;
+      pointer-events: none;
+      user-select: none;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: rgba(15, 23, 42, 0.55);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      border-radius: 9999px;
+      padding: 2px 8px;
+      backdrop-filter: blur(4px);
+    }
+
+    #btnShareUrl {
+      position: fixed;
+      top: 32px;
+      right: 12px;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div id="ownerWatermark" aria-hidden="true">created by yhoes 2026</div>
+  <button id="btnShareUrl" type="button" class="inline-flex items-center gap-1 rounded-full bg-sky-700 hover:bg-sky-800 text-white shadow-sm px-2.5 py-1 text-[10px] font-semibold tracking-wide transition">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="18" cy="5" r="3"></circle>
+      <circle cx="6" cy="12" r="3"></circle>
+      <circle cx="18" cy="19" r="3"></circle>
+      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+    </svg>
+    <span>Share URL</span>
+  </button>
+
+  <header class="bg-white text-slate-900 border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="pr-24 sm:pr-28 lg:pr-0">
+        <div class="inline-flex items-center gap-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-sky-700">
+          <span>TURNAMEN 2026</span>
+          <span class="text-slate-300">•</span>
+          <span id="syncStatusText" class="text-emerald-700">Siap</span>
+        </div>
+        <h1 class="text-lg sm:text-2xl font-bold tracking-tight mt-0.5 text-slate-900 leading-snug">
+          Dashboard Turnamen Tenis Meja
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button id="btnSheetConfig" type="button" class="rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-2 text-xs sm:text-sm font-semibold text-sky-800 transition min-h-[38px]">
+          Sheet Sync
+        </button>
+        <button id="btnSyncNow" type="button" class="rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-2 text-xs sm:text-sm font-semibold transition min-h-[38px]">
+          Sync 2 Arah
+        </button>
+        <button id="btnManualSave" type="button" class="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 text-xs sm:text-sm font-semibold transition min-h-[38px]">
+          Save
+        </button>
+        <button id="btnToggleLock" type="button" class="rounded-lg bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 transition min-h-[38px]">
+          Buka Kunci
+        </button>
+        <button id="btnResetPeserta" type="button" class="rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 px-3 py-2 text-xs sm:text-sm font-medium transition min-h-[38px]">
+          Reset Peserta
+        </button>
+        <button id="btnResetDemo" type="button" class="rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 px-3 py-2 text-xs sm:text-sm font-medium transition min-h-[38px]">
+          Reset Data
+        </button>
+      </div>
+    </div>
+
+    <nav class="max-w-7xl mx-auto px-3 sm:px-6 flex gap-1.5 overflow-x-auto pb-2.5 sm:pb-3" aria-label="Tabs" style="-webkit-overflow-scrolling: touch;">
+      <button data-tab="PESERTA" class="tab-btn rounded-lg px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition shrink-0">Peserta</button>
+      <button data-tab="POOL_A" class="tab-btn rounded-lg px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition shrink-0">Pool A</button>
+      <button data-tab="POOL_B" class="tab-btn rounded-lg px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition shrink-0">Pool B</button>
+      <button data-tab="POOL_C" class="tab-btn rounded-lg px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition shrink-0">Pool C</button>
+      <button data-tab="POOL_D" class="tab-btn rounded-lg px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition shrink-0">Pool D</button>
+      <button data-tab="BABAK_GUGUR" class="tab-btn rounded-lg px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition shrink-0">Babak Gugur</button>
+    </nav>
+  </header>
+
+  <div id="toastContainer" class="fixed bottom-4 right-3 left-3 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm"></div>
+
+  <!-- Modal Pengaturan Koneksi Google Sheet -->
+  <div id="sheetConfigModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4" style="display:none;">
+    <div class="w-full max-w-lg rounded-xl bg-white p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Koneksi 2 Arah Google Sheet</h3>
+        <button id="btnCloseSheetModal" type="button" class="text-slate-400 hover:text-slate-700 text-sm font-semibold">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Web App URL (Google Apps Script)</label>
+          <input id="inputSheetWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Token Keamanan (Opsional)</label>
+          <input id="inputSheetToken" type="text" placeholder="Samakan dengan SHEET_SYNC_TOKEN di Code.gs"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs font-medium text-slate-700">
+          <input id="inputSheetAutoSync" type="checkbox" class="rounded border-slate-300" />
+          Aktifkan Auto-Sync 2 Arah tiap 5 detik
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnTestSheetPull" type="button" class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          Ambil dari Sheet
+        </button>
+        <button id="btnSaveSheetConfig" type="button" class="rounded-lg bg-sky-700 hover:bg-sky-800 px-4 py-2 text-xs font-semibold text-white">
+          Simpan &amp; Hubungkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main id="appContent" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6"></main>
+
+  <script>
+    const STORAGE_KEY = 'ptm_kadea_2026_state_v3';
+    const STORAGE_META_KEY = 'ptm_kadea_2026_meta_v3';
+    const SHEET_CONFIG_KEY = 'ptm_kadea_2026_sheet_cfg_v1';
+    const EDIT_COUNTER_KEY = 'ptm_kadea_2026_edit_counter';
+    const POOL_KEYS = ['A', 'B', 'C', 'D'];
+    const DEFAULT_PLAYERS = [];
+    const ADMIN_PASSWORD = '654321';
+    // Opsional: isi dengan Web App URL Google Apps Script Anda sebelum di-upload ke hosting
+    // agar semua pengunjung langsung otomatis tersinkronisasi tanpa perlu parameter URL.
+    const DEFAULT_SHEET_WEBHOOK_URL = '';
+    const DEFAULT_SHEET_TOKEN = '';
+
+    function createInitialState() {
+      const peserta = DEFAULT_PLAYERS.map((nama, idx) => ({
+        id: idx + 1,
+        nama,
+        pool: POOL_KEYS[Math.floor(idx / 3)] || 'A'
+      }));
+
+      const pools = {};
+      POOL_KEYS.forEach((p) => {
+        pools[p] = { matches: [] };
+      });
+
+      const state = {
+        activeTab: 'PESERTA',
+        locked: true,
+        updatedAt: Date.now(),
+        peserta,
+        pools,
+        rankTiebreak: { A: [], B: [], C: [], D: [] },
+        knockout: {
+          qf: [
+            { id: 'QF1', seed1: 'A1', seed2: 'B2', games: ['', '', '', '', ''] },
+            { id: 'QF2', seed1: 'C1', seed2: 'D2', games: ['', '', '', '', ''] },
+            { id: 'QF3', seed1: 'B1', seed2: 'A2', games: ['', '', '', '', ''] },
+            { id: 'QF4', seed1: 'D1', seed2: 'C2', games: ['', '', '', '', ''] }
+          ],
+          sf: [
+            { id: 'SF1', label1: 'QF1', label2: 'QF2', games: ['', '', '', '', ''] },
+            { id: 'SF2', label1: 'QF3', label2: 'QF4', games: ['', '', '', '', ''] }
+          ],
+          final: { id: 'F1', label1: 'SF1', label2: 'SF2', games: ['', '', '', '', ''] },
+          thirdPlace: { id: 'TP1', label1: 'Kalah SF1', label2: 'Kalah SF2', games: ['', '', '', '', ''] }
+        }
+      };
+
+      POOL_KEYS.forEach((p) => ensurePoolSchedule(p, state));
+      return state;
+    }
+
+    function readWindowNameBackup() {
+      try {
+        if (!window.name) return null;
+        const parsed = JSON.parse(window.name);
+        if (parsed && parsed.__key === STORAGE_KEY && parsed.payload) {
+          return parsed.payload;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function writeWindowNameBackup(payload) {
+      try {
+        window.name = JSON.stringify({ __key: STORAGE_KEY, payload });
+      } catch (_) {}
+    }
+
+    function normalizeLoadedState(parsed) {
+      if (!parsed || !Array.isArray(parsed.peserta)) return null;
+      parsed.pools = parsed.pools || {};
+      POOL_KEYS.forEach((p) => {
+        parsed.pools[p] = parsed.pools[p] || { matches: [] };
+        ensurePoolSchedule(p, parsed);
+      });
+      parsed.rankTiebreak = parsed.rankTiebreak || { A: [], B: [], C: [], D: [] };
+      parsed.knockout = parsed.knockout || createInitialState().knockout;
+      parsed.updatedAt = Number(parsed.updatedAt || 0);
+      return parsed;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const metaRaw = localStorage.getItem(STORAGE_META_KEY);
+        const backup = readWindowNameBackup();
+
+        const localObj = raw ? normalizeLoadedState(JSON.parse(raw)) : null;
+        let metaObj = null;
+        if (metaRaw) {
+          try { metaObj = JSON.parse(metaRaw); } catch (_) { metaObj = null; }
+        }
+
+        const backupObj = backup ? normalizeLoadedState(backup.state || backup) : null;
+        const backupSavedAt = Number(backup?.savedAt || 0);
+        const localSavedAt = Number(metaObj?.savedAt || 0);
+
+        if (backupObj && (!localObj || backupSavedAt > localSavedAt)) return backupObj;
+        if (localObj) return localObj;
+        return createInitialState();
+      } catch (err) {
+        console.error('Gagal memuat state:', err);
+        return createInitialState();
+      }
+    }
+
+    let state = loadState();
+    let searchQuery = '';
+    let filterPool = 'ALL';
+    let addPlayerMode = 'SINGLE';
+    const AUTO_SAVE_INTERVAL_MS = 15000;
+    const SHEET_SYNC_INTERVAL_MS = 5000;
+    let autoSaveTimerId = null;
+    let sheetSyncTimerId = null;
+    let isSyncingSheet = false;
+
+    function loadSheetConfig() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlFromParam = String(params.get('sheet') || '').trim();
+        const tokenFromParam = String(params.get('token') || '').trim();
+
+        const raw = localStorage.getItem(SHEET_CONFIG_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          url: urlFromParam || String(parsed?.url || '').trim() || DEFAULT_SHEET_WEBHOOK_URL,
+          token: tokenFromParam || String(parsed?.token || '').trim() || DEFAULT_SHEET_TOKEN,
+          autoSync: parsed?.autoSync !== false
+        };
+      } catch (_) {
+        return {
+          url: DEFAULT_SHEET_WEBHOOK_URL,
+          token: DEFAULT_SHEET_TOKEN,
+          autoSync: true
+        };
+      }
+    }
+
+    let sheetConfig = loadSheetConfig();
+
+    function saveSheetConfig(nextCfg) {
+      sheetConfig = {
+        url: String(nextCfg?.url || '').trim(),
+        token: String(nextCfg?.token || '').trim(),
+        autoSync: Boolean(nextCfg?.autoSync)
+      };
+      localStorage.setItem(SHEET_CONFIG_KEY, JSON.stringify(sheetConfig));
+      startSheetAutoSync();
+    }
+
+    function computeStateSignature(targetState = state) {
+      return JSON.stringify({
+        peserta: targetState.peserta,
+        pools: targetState.pools,
+        rankTiebreak: targetState.rankTiebreak,
+        knockout: targetState.knockout
+      });
+    }
+
+    function formatTimeShort(date = new Date()) {
+      const d = date instanceof Date ? date : new Date(date);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function setSyncStatus(text, tone = 'emerald') {
+      const el = document.getElementById('syncStatusText');
+      if (!el) return;
+      el.textContent = text;
+      el.className = tone === 'amber' ? 'text-amber-700' : tone === 'rose' ? 'text-rose-700' : 'text-emerald-700';
+    }
+
+    function saveState(options = {}) {
+      const { notify = false, source = 'auto', pushToSheet = true } = options;
+      try {
+        const now = Date.now();
+        state.updatedAt = now;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ savedAt: now, source }));
+        writeWindowNameBackup({ savedAt: now, state });
+
+        const timeLabel = formatTimeShort(new Date(now));
+        setSyncStatus(source === 'manual' ? `Tersimpan Manual (${timeLabel})` : `Auto-Save ${timeLabel}`, 'emerald');
+        if (notify) showToast(`Data berhasil disimpan (${timeLabel}).`, 'success');
+        if (pushToSheet && sheetConfig.url) {
+          syncWithGoogleSheet({ direction: 'push', silent: !notify });
+        }
+        return true;
+      } catch (err) {
+        console.error('Gagal menyimpan state:', err);
+        if (notify) showToast('Gagal menyimpan data ke penyimpanan lokal.', 'error');
+        return false;
+      }
+    }
+
+    async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 12000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(url, { ...options, signal: controller.signal });
+        const text = await resp.text();
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        try {
+          return JSON.parse(text);
+        } catch (_) {
+          throw new Error('Respons bukan JSON valid');
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function syncWithGoogleSheet({ direction = 'both', silent = true } = {}) {
+      if (!sheetConfig.url || isSyncingSheet) return;
+      isSyncingSheet = true;
+      setSyncStatus('Sinkronisasi Sheet...', 'amber');
+
+      try {
+        const params = new URLSearchParams({ action: 'pull' });
+        if (sheetConfig.token) params.set('token', sheetConfig.token);
+
+        const pullJson = await fetchJsonWithTimeout(`${sheetConfig.url}?${params.toString()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+
+        const remoteState = pullJson?.state ? normalizeLoadedState(pullJson.state) : null;
+        const remoteUpdatedAt = Number(pullJson?.updatedAt || remoteState?.updatedAt || 0);
+        const remoteSheetEditAt = Number(pullJson?.lastSheetEditAt || 0);
+        const pendingSheetPush = Boolean(pullJson?.pendingSheetPush);
+        const remoteCounter = Number(pullJson?.editCounter || 0);
+        const localCounter = Number(localStorage.getItem(EDIT_COUNTER_KEY) || 0);
+        const localUpdatedAt = Number(state.updatedAt || 0);
+        const currentSig = computeStateSignature(state);
+
+        if (direction !== 'push' && remoteState) {
+          const remoteSig = computeStateSignature(remoteState);
+          const hasSheetChange = pendingSheetPush
+            || remoteCounter > localCounter
+            || (remoteSig !== currentSig && (
+              direction === 'pull'
+              || remoteUpdatedAt > localUpdatedAt
+              || remoteSheetEditAt > localUpdatedAt
+            ));
+
+          if (hasSheetChange) {
+            state = {
+              ...state,
+              ...remoteState,
+              activeTab: state.activeTab,
+              locked: state.locked,
+              updatedAt: Math.max(remoteUpdatedAt, remoteSheetEditAt, Date.now())
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ savedAt: state.updatedAt, source: 'sheet-pull' }));
+            localStorage.setItem(EDIT_COUNTER_KEY, String(remoteCounter));
+            writeWindowNameBackup({ savedAt: state.updatedAt, state });
+            render();
+            setSyncStatus(`Sheet → Dash (${formatTimeShort()})`, 'emerald');
+            if (!silent) showToast('Data terbaru dari Google Sheet berhasil dimuat.', 'success');
+
+            if (pendingSheetPush) {
+              try {
+                await fetchJsonWithTimeout(sheetConfig.url, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({
+                    action: 'ack_sheet_edit',
+                    token: sheetConfig.token || '',
+                    updatedAt: Number(state.updatedAt || Date.now())
+                  })
+                });
+              } catch (_) {}
+            }
+            return;
+          }
+        }
+
+        if (direction !== 'pull') {
+          const payload = {
+            action: 'sync',
+            token: sheetConfig.token || '',
+            updatedAt: Number(state.updatedAt || Date.now()),
+            state: {
+              peserta: state.peserta,
+              pools: state.pools,
+              rankTiebreak: state.rankTiebreak,
+              knockout: state.knockout,
+              updatedAt: Number(state.updatedAt || Date.now())
+            },
+            standings: Object.fromEntries(POOL_KEYS.map((k) => [k, computeStandings(k)])),
+            knockoutTree: computeKnockoutTree()
+          };
+
+          const pushJson = await fetchJsonWithTimeout(sheetConfig.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          if (!pushJson?.ok) throw new Error(pushJson?.error || 'Push ke Sheet gagal');
+          if (pushJson.skipped) {
+            setSyncStatus(`Menunggu Pull Sheet (${formatTimeShort()})`, 'amber');
+          } else {
+            setSyncStatus(`Synced 2 Arah (${formatTimeShort()})`, 'emerald');
+            if (!silent) showToast('Sinkronisasi 2 arah dengan Google Sheet berhasil.', 'success');
+          }
+        } else {
+          setSyncStatus(`Sheet Terhubung (${formatTimeShort()})`, 'emerald');
+        }
+      } catch (err) {
+        console.error('Sheet sync error:', err);
+        setSyncStatus('Gagal Sync Sheet', 'rose');
+        if (!silent) showToast(`Gagal sync Sheet: ${err.message}`, 'error');
+      } finally {
+        isSyncingSheet = false;
+      }
+    }
+
+    function startSheetAutoSync() {
+      if (sheetSyncTimerId !== null) {
+        clearInterval(sheetSyncTimerId);
+        sheetSyncTimerId = null;
+      }
+      if (!sheetConfig.url || !sheetConfig.autoSync) return;
+      sheetSyncTimerId = window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          syncWithGoogleSheet({ direction: 'both', silent: true });
+        }
+      }, SHEET_SYNC_INTERVAL_MS);
+    }
+
+    function startAutoSave() {
+      if (autoSaveTimerId !== null) clearInterval(autoSaveTimerId);
+      autoSaveTimerId = window.setInterval(() => {
+        saveState({ source: 'auto', pushToSheet: false });
+      }, AUTO_SAVE_INTERVAL_MS);
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const color = type === 'error' ? 'bg-rose-700 text-white' : type === 'success' ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-white';
+      const toast = document.createElement('div');
+      toast.className = `${color} rounded-lg px-4 py-2.5 text-sm font-medium shadow-lg`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 2800);
+    }
+
+    function requestAdminPassword() {
+      return new Promise((resolve) => {
+        const existing = document.getElementById('adminPasswordBackdrop');
+        if (existing) existing.remove();
+
+        const backdrop = document.createElement('div');
+        backdrop.id = 'adminPasswordBackdrop';
+        backdrop.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4';
+
+        const card = document.createElement('div');
+        card.className = 'w-full max-w-sm rounded-xl bg-white p-5 shadow-xl border border-slate-200';
+        card.innerHTML = `
+          <h3 class="text-base font-semibold text-slate-900">Buka Kunci (Mode Admin)</h3>
+          <p class="mt-1.5 text-sm text-slate-600">Masukkan password untuk mengaktifkan mode edit.</p>
+          <input id="adminPwInput" type="password" placeholder="Masukkan password" class="mt-3 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600" />
+          <p id="adminPwErr" class="mt-1.5 text-xs font-medium text-rose-600 hidden">Password salah. Coba lagi.</p>
+          <div class="mt-4 flex justify-end gap-2">
+            <button type="button" id="pwCancelBtn" class="rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+            <button type="button" id="pwOkBtn" class="rounded-lg bg-sky-700 hover:bg-sky-800 px-3.5 py-2 text-sm font-semibold text-white">Buka Kunci</button>
+          </div>
+        `;
+        backdrop.appendChild(card);
+        document.body.appendChild(backdrop);
+
+        const input = card.querySelector('#adminPwInput');
+        const errMsg = card.querySelector('#adminPwErr');
+        const cleanup = (val) => { backdrop.remove(); resolve(val); };
+        const submit = () => {
+          if (input.value === ADMIN_PASSWORD) cleanup(true);
+          else { errMsg.classList.remove('hidden'); input.select(); }
+        };
+
+        card.querySelector('#pwCancelBtn').addEventListener('click', () => cleanup(false));
+        card.querySelector('#pwOkBtn').addEventListener('click', submit);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+        backdrop.addEventListener('click', (e) => { if (e.target === backdrop) cleanup(false); });
+        setTimeout(() => input.focus(), 50);
+      });
+    }
+
+    function requestPlayerNameModal({ title, description, initialValue = '', confirmLabel = 'Simpan' }) {
+      return new Promise((resolve) => {
+        const existing = document.getElementById('playerNameModalBackdrop');
+        if (existing) existing.remove();
+
+        const backdrop = document.createElement('div');
+        backdrop.id = 'playerNameModalBackdrop';
+        backdrop.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4';
+
+        const card = document.createElement('div');
+        card.className = 'w-full max-w-sm rounded-xl bg-white p-5 shadow-xl border border-slate-200';
+        card.innerHTML = `
+          <h3 class="text-base font-semibold text-slate-900">${escapeHtml(title)}</h3>
+          <p class="mt-1.5 text-sm text-slate-600">${escapeHtml(description)}</p>
+          <input id="playerModalInput" type="text" value="${escapeHtml(initialValue)}" placeholder="Masukkan nama peserta" class="mt-3 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600" />
+          <p id="playerModalErr" class="mt-1.5 text-xs font-medium text-rose-600 hidden">Nama peserta tidak boleh kosong.</p>
+          <div class="mt-4 flex justify-end gap-2">
+            <button type="button" id="playerModalCancel" class="rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+            <button type="button" id="playerModalSave" class="rounded-lg bg-sky-700 hover:bg-sky-800 px-3.5 py-2 text-sm font-semibold text-white">${escapeHtml(confirmLabel)}</button>
+          </div>
+        `;
+        backdrop.appendChild(card);
+        document.body.appendChild(backdrop);
+
+        const input = card.querySelector('#playerModalInput');
+        const errMsg = card.querySelector('#playerModalErr');
+        const cleanup = (val) => { backdrop.remove(); resolve(val); };
+        const submit = () => {
+          const nextName = input.value.trim();
+          if (!nextName) {
+            errMsg.classList.remove('hidden');
+            input.focus();
+            return;
+          }
+          cleanup(nextName);
+        };
+
+        card.querySelector('#playerModalCancel').addEventListener('click', () => cleanup(null));
+        card.querySelector('#playerModalSave').addEventListener('click', submit);
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') submit();
+          if (e.key === 'Escape') cleanup(null);
+        });
+        backdrop.addEventListener('click', (e) => { if (e.target === backdrop) cleanup(null); });
+        setTimeout(() => { input.focus(); input.select(); }, 50);
+      });
+    }
+
+    function ensurePoolSchedule(poolKey, targetState = state) {
+      const players = targetState.peserta
+        .filter((p) => p.pool === poolKey && p.nama && p.nama.trim())
+        .map((p) => p.nama.trim());
+
+      const pairs = [];
+      for (let i = 0; i < players.length; i++) {
+        for (let j = i + 1; j < players.length; j++) {
+          pairs.push({ p1: players[i], p2: players[j] });
+        }
+      }
+
+      const existing = targetState.pools[poolKey]?.matches || [];
+      const nextMatches = pairs.map((pair, idx) => {
+        const prev = existing.find(
+          (m) => (m.p1 === pair.p1 && m.p2 === pair.p2) || (m.p1 === pair.p2 && m.p2 === pair.p1)
+        );
+        const prevGames = Array.isArray(prev?.games) ? prev.games.map((g) => (typeof g === 'string' ? g.trim() : '')) : ['', '', '', '', ''];
+        return {
+          id: `${poolKey}-M${idx + 1}`,
+          p1: pair.p1,
+          p2: pair.p2,
+          games: [0, 1, 2, 3, 4].map((i) => prevGames[i] || '')
+        };
+      });
+
+      targetState.pools[poolKey] = { matches: nextMatches };
+    }
+
+    function parseGameScore(val) {
+      if (!val || typeof val !== 'string') return null;
+      const parts = val.trim().split('-');
+      if (parts.length !== 2) return null;
+      const s1 = Number(parts[0]);
+      const s2 = Number(parts[1]);
+      if (Number.isNaN(s1) || Number.isNaN(s2)) return null;
+      return [s1, s2];
+    }
+
+    function computeMatchResult(p1, p2, games = []) {
+      let w1 = 0, w2 = 0, sum1 = 0, sum2 = 0, hasScore = false;
+      games.forEach((g) => {
+        const parsed = parseGameScore(g);
+        if (!parsed) return;
+        hasScore = true;
+        sum1 += parsed[0];
+        sum2 += parsed[1];
+        if (parsed[0] > parsed[1]) w1++;
+        else if (parsed[1] > parsed[0]) w2++;
+      });
+      const done = w1 >= 3 || w2 >= 3;
+      const winner = w1 > w2 && done ? p1 : w2 > w1 && done ? p2 : '';
+      const loser = winner === p1 ? p2 : winner === p2 ? p1 : '';
+      return {
+        w1, w2,
+        scoreText: w1 || w2 ? `${w1}-${w2}` : '-',
+        totalScoreText: hasScore ? `${sum1} - ${sum2}` : '-',
+        winner, loser,
+        status: done ? 'Selesai' : (w1 || w2 ? 'Berjalan' : 'Belum')
+      };
+    }
+
+    // Head-to-head antar pemain: menang laga -> jumlah gim -> selisih skor -> total skor
+    function compareHeadToHead(aName, bName, matches = []) {
+      let aWins = 0, bWins = 0, aGames = 0, bGames = 0, aScore = 0, bScore = 0;
+
+      matches.forEach((m) => {
+        const isAB = m.p1 === aName && m.p2 === bName;
+        const isBA = m.p1 === bName && m.p2 === aName;
+        if (!isAB && !isBA) return;
+
+        const res = computeMatchResult(m.p1, m.p2, m.games || []);
+        if (isAB) {
+          aGames += res.w1;
+          bGames += res.w2;
+        } else {
+          aGames += res.w2;
+          bGames += res.w1;
+        }
+
+        if (res.winner === aName) aWins++;
+        else if (res.winner === bName) bWins++;
+
+        (m.games || []).forEach((g) => {
+          const parsed = parseGameScore(g);
+          if (!parsed) return;
+          if (isAB) {
+            aScore += parsed[0];
+            bScore += parsed[1];
+          } else {
+            aScore += parsed[1];
+            bScore += parsed[0];
+          }
+        });
+      });
+
+      if (aWins !== bWins) return bWins - aWins;
+      if (aGames !== bGames) return bGames - aGames;
+      const diffA = aScore - bScore;
+      const diffB = bScore - aScore;
+      if (diffA !== diffB) return diffB - diffA;
+      if (aScore !== bScore) return bScore - aScore;
+      return 0;
+    }
+
+    // Urutan tie-break grup dengan head-to-head (mendukung 2 pemain maupun multi-pemain)
+    function resolveGroupByHeadToHead(group, matches = []) {
+      if (group.length <= 1) return { ordered: [...group], resolved: true };
+
+      if (group.length === 2) {
+        const cmp = compareHeadToHead(group[0].nama, group[1].nama, matches);
+        if (cmp === 0) return { ordered: [...group], resolved: false };
+        return { ordered: [...group].sort((a, b) => compareHeadToHead(a.nama, b.nama, matches)), resolved: true };
+      }
+
+      const mini = group.map((row) => {
+        let h2hWins = 0, h2hGames = 0, h2hScore = 0;
+        group.forEach((opp) => {
+          if (opp.nama === row.nama) return;
+          matches.forEach((m) => {
+            const isRowP1 = m.p1 === row.nama && m.p2 === opp.nama;
+            const isRowP2 = m.p1 === opp.nama && m.p2 === row.nama;
+            if (!isRowP1 && !isRowP2) return;
+            const res = computeMatchResult(m.p1, m.p2, m.games || []);
+            if (res.winner === row.nama) h2hWins++;
+            h2hGames += isRowP1 ? res.w1 : res.w2;
+            (m.games || []).forEach((g) => {
+              const parsed = parseGameScore(g);
+              if (!parsed) return;
+              h2hScore += isRowP1 ? parsed[0] : parsed[1];
+            });
+          });
+        });
+        return { row, h2hWins, h2hGames, h2hScore };
+      });
+
+      const sorted = [...mini].sort((a, b) => {
+        if (b.h2hWins !== a.h2hWins) return b.h2hWins - a.h2hWins;
+        if (b.h2hGames !== a.h2hGames) return b.h2hGames - a.h2hGames;
+        if (b.h2hScore !== a.h2hScore) return b.h2hScore - a.h2hScore;
+        return compareHeadToHead(a.row.nama, b.row.nama, matches);
+      });
+
+      const hasTieAtTop = sorted.length >= 2
+        && sorted[0].h2hWins === sorted[1].h2hWins
+        && sorted[0].h2hGames === sorted[1].h2hGames
+        && sorted[0].h2hScore === sorted[1].h2hScore
+        && compareHeadToHead(sorted[0].row.nama, sorted[1].row.nama, matches) === 0;
+
+      return {
+        ordered: sorted.map((x) => x.row),
+        resolved: !hasTieAtTop
+      };
+    }
+
+    function computeStandings(poolKey) {
+      const players = state.peserta
+        .filter((p) => p.pool === poolKey && p.nama && p.nama.trim())
+        .map((p) => p.nama.trim());
+
+      const map = new Map();
+      players.forEach((nama, idx) => {
+        map.set(nama, {
+          idCode: `${poolKey}${idx + 1}`,
+          undianNo: idx + 1,
+          nama,
+          main: 0, menang: 0, kalah: 0, poin: 0, gimMenang: 0, skorDiraih: 0
+        });
+      });
+
+      const matches = state.pools[poolKey]?.matches || [];
+      matches.forEach((m) => {
+        const r1 = map.get(m.p1);
+        const r2 = map.get(m.p2);
+        if (!r1 || !r2) return;
+
+        let w1 = 0, w2 = 0, s1Total = 0, s2Total = 0, hasAnyGame = false;
+        (m.games || []).forEach((g) => {
+          const parsed = parseGameScore(g);
+          if (!parsed) return;
+          hasAnyGame = true;
+          s1Total += parsed[0];
+          s2Total += parsed[1];
+          if (parsed[0] > parsed[1]) w1++;
+          else if (parsed[1] > parsed[0]) w2++;
+        });
+
+        // 1. Setiap gim kemenangan = 1 poin
+        r1.poin += w1;
+        r2.poin += w2;
+        r1.gimMenang += w1;
+        r2.gimMenang += w2;
+        r1.skorDiraih += s1Total;
+        r2.skorDiraih += s2Total;
+
+        if (!hasAnyGame) return;
+        const done = w1 >= 3 || w2 >= 3;
+        if (!done) return;
+
+        r1.main++; r2.main++;
+        if (w1 > w2) { r1.menang++; r2.kalah++; }
+        else if (w2 > w1) { r2.menang++; r1.kalah++; }
+      });
+
+      const rows = Array.from(map.values());
+      const hasAnyStats = rows.some((r) => r.main > 0 || r.poin > 0 || r.gimMenang > 0 || r.skorDiraih > 0);
+      const tieOrder = Array.isArray(state.rankTiebreak?.[poolKey]) ? state.rankTiebreak[poolKey] : [];
+      const hasTieOrder = tieOrder.length === rows.length && rows.every((r) => tieOrder.includes(r.nama));
+
+      if (!hasAnyStats && !hasTieOrder) {
+        return rows.map((row) => ({ ...row, rank: '-', status: 'BELUM DITENTUKAN', isDetermined: false }));
+      }
+
+      // Kelompokkan berdasarkan Poin (1 gim menang = 1 poin)
+      const groupsMap = new Map();
+      rows.forEach((row) => {
+        const key = String(row.poin);
+        if (!groupsMap.has(key)) groupsMap.set(key, []);
+        groupsMap.get(key).push(row);
+      });
+
+      const sortedGroups = Array.from(groupsMap.entries()).sort((a, b) => Number(b[0]) - Number(a[0]));
+
+      const resultRows = [];
+      let currentPos = 0;
+      sortedGroups.forEach(([, group]) => {
+        if (hasTieOrder) {
+          const orderedGroup = [...group].sort((a, b) => tieOrder.indexOf(a.nama) - tieOrder.indexOf(b.nama));
+          orderedGroup.forEach((row) => {
+            currentPos += 1;
+            resultRows.push({ ...row, rank: currentPos, status: currentPos <= 2 ? 'LOLOS' : 'TIDAK LOLOS', isDetermined: true });
+          });
+          return;
+        }
+
+        // 2. Jika poin sama = skor tertinggi
+        // 3. Jika skor masih sama = head-to-head pertemuan antar pemain
+        const byScore = [...group].sort((a, b) => {
+          if (b.skorDiraih !== a.skorDiraih) return b.skorDiraih - a.skorDiraih;
+          return compareHeadToHead(a.nama, b.nama, matches);
+        });
+
+        const h2h = resolveGroupByHeadToHead(byScore, matches);
+        const finalOrder = h2h.resolved ? h2h.ordered : byScore;
+
+        const hasExactTie = finalOrder.length >= 2
+          && finalOrder[0].poin === finalOrder[1].poin
+          && finalOrder[0].skorDiraih === finalOrder[1].skorDiraih
+          && !h2h.resolved;
+
+        if (hasExactTie) {
+          finalOrder.forEach((row) => resultRows.push({ ...row, rank: '-', status: 'BELUM DITENTUKAN', isDetermined: false }));
+        } else {
+          finalOrder.forEach((row) => {
+            currentPos += 1;
+            resultRows.push({ ...row, rank: currentPos, status: currentPos <= 2 ? 'LOLOS' : 'TIDAK LOLOS', isDetermined: true });
+          });
+        }
+      });
+      return resultRows;
+    }
+
+    function getSeedMap() {
+      const seeds = {};
+      POOL_KEYS.forEach((p) => {
+        const st = computeStandings(p).filter((r) => r.isDetermined);
+        seeds[`${p}1`] = st[0]?.nama || `Juara ${p}`;
+        seeds[`${p}2`] = st[1]?.nama || `Runner-up ${p}`;
+      });
+      return seeds;
+    }
+
+    function computeKnockoutTree() {
+      const seeds = getSeedMap();
+      const ko = state.knockout;
+      const qfResults = ko.qf.map((m) => {
+        const p1 = seeds[m.seed1] || m.seed1;
+        const p2 = seeds[m.seed2] || m.seed2;
+        return { ...m, p1, p2, res: computeMatchResult(p1, p2, m.games) };
+      });
+      const sfResults = ko.sf.map((m, idx) => {
+        const p1 = qfResults[idx * 2]?.res.winner || m.label1;
+        const p2 = qfResults[idx * 2 + 1]?.res.winner || m.label2;
+        return { ...m, p1, p2, res: computeMatchResult(p1, p2, m.games) };
+      });
+      const finalP1 = sfResults[0]?.res.winner || ko.final.label1;
+      const finalP2 = sfResults[1]?.res.winner || ko.final.label2;
+      const finalRes = computeMatchResult(finalP1, finalP2, ko.final.games);
+      const tpP1 = sfResults[0]?.res.loser || ko.thirdPlace.label1;
+      const tpP2 = sfResults[1]?.res.loser || ko.thirdPlace.label2;
+      const tpRes = computeMatchResult(tpP1, tpP2, ko.thirdPlace.games);
+
+      return {
+        seeds, qfResults, sfResults,
+        finalMatch: { ...ko.final, p1: finalP1, p2: finalP2, res: finalRes },
+        tpMatch: { ...ko.thirdPlace, p1: tpP1, p2: tpP2, res: tpRes },
+        champion: finalRes.winner || ''
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderPesertaTab() {
+      const filtered = state.peserta.filter((p) => {
+        const matchName = !searchQuery || p.nama.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchPool = filterPool === 'ALL' || p.pool === filterPool;
+        return matchName && matchPool;
+      });
+
+      return `
+        <section class="space-y-4 sm:space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Tambah Peserta Cepat</h2>
+                  <p class="text-xs text-slate-500">
+                    ${addPlayerMode === 'BULK'
+                      ? 'Mode copy massal: tempel daftar nama per baris atau pisahkan dengan koma (,).'
+                      : 'Mode satu nama: masukkan 1 nama peserta, atau isi kolom massal di sebelahnya.'}
+                  </p>
+                </div>
+                <div class="flex items-center gap-2 self-start sm:self-auto">
+                  <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+                    <button id="modeSinglePlayer" type="button" class="rounded-md px-2.5 py-1.5 transition ${addPlayerMode === 'SINGLE' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Satu Nama</button>
+                    <button id="modeBulkPlayer" type="button" class="rounded-md px-2.5 py-1.5 transition ${addPlayerMode === 'BULK' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">Copy Massal</button>
+                  </div>
+                  <span class="rounded-full bg-sky-50 text-sky-700 border border-sky-200 px-2.5 py-1 text-xs font-semibold whitespace-nowrap">${state.peserta.length} Peserta</span>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2 items-stretch">
+                ${addPlayerMode === 'BULK' ? `
+                  <textarea id="inputBulkPlayer" rows="4" placeholder="Tempel daftar nama ke bawah atau pisah koma:&#10;Budi, Sari&#10;Andi&#10;Rina" ${state.locked ? 'disabled' : ''} class="flex-1 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed disabled:bg-slate-100 resize-y"></textarea>
+                ` : `
+                  <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <input id="inputNewPlayer" type="text" placeholder="Contoh: Budi Santoso" ${state.locked ? 'disabled' : ''} class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm disabled:bg-slate-100" />
+                    <textarea id="inputBulkPlayer" rows="3" placeholder="Massal (koma / baris baru):&#10;Budi, Sari&#10;Andi" ${state.locked ? 'disabled' : ''} class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm leading-snug disabled:bg-slate-100 resize-y"></textarea>
+                  </div>
+                `}
+                <div class="flex sm:flex-col gap-2 shrink-0">
+                  <button id="btnAddPlayer" type="button" ${state.locked ? 'disabled' : ''} class="w-full sm:w-auto rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white px-4 py-2.5 text-sm font-semibold whitespace-nowrap min-h-[42px]">
+                    ${addPlayerMode === 'BULK' ? '+ Tambah Massal' : '+ Tambah Peserta'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Undi Pool</h2>
+                <p class="text-xs text-slate-500 mt-1">Acak ulang pembagian peserta ke Pool A–D dan perbarui jadwal otomatis.</p>
+              </div>
+              <button id="btnUndiPoolCard" type="button" ${state.locked ? 'disabled' : ''} class="rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-40 text-white px-4 py-2.5 text-sm font-semibold transition min-h-[42px]">
+                Undi Pool Sekarang
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold uppercase tracking-wide text-slate-900">Hasil Undi Pool (A – D)</h3>
+              <span class="text-xs text-slate-500">Klik nama pool untuk membuka tab</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              ${POOL_KEYS.map((poolKey) => {
+                const members = state.peserta.filter((p) => p.pool === poolKey);
+                return `
+                  <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <button type="button" data-jump-pool="POOL_${poolKey}" class="jump-pool-btn text-xs font-bold uppercase tracking-wider text-sky-700 hover:underline py-0.5">POOL ${poolKey}</button>
+                      <div class="flex items-center gap-1.5">
+                        <span class="rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600">${members.length} pemain</span>
+                        <button type="button" data-add-pool="${poolKey}" ${state.locked ? 'disabled' : ''} class="pool-add-btn rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-40 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">+ Tambah</button>
+                      </div>
+                    </div>
+                    <ul class="space-y-1.5 text-sm text-slate-700">
+                      ${members.length ? members.map((m, idx) => `
+                        <li class="flex items-center justify-between gap-2 rounded-md bg-white border border-slate-200/80 px-2.5 py-1.5">
+                          <span class="truncate"><span class="text-xs text-slate-400 mr-1.5">${idx + 1}.</span>${escapeHtml(m.nama)}</span>
+                          <span class="inline-flex items-center gap-1 shrink-0">
+                            <button type="button" data-edit-id="${m.id}" ${state.locked ? 'disabled' : ''} class="edit-player-btn rounded border border-sky-200 bg-sky-50 hover:bg-sky-100 disabled:opacity-40 px-1.5 py-0.5 text-[11px] font-semibold text-sky-700">Edit</button>
+                            <button type="button" data-delete-id="${m.id}" ${state.locked ? 'disabled' : ''} class="delete-player-btn rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 disabled:opacity-40 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">Delete</button>
+                          </span>
+                        </li>
+                      `).join('') : `<li class="text-xs text-slate-400 italic py-1">Belum ada peserta</li>`}
+                    </ul>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <h3 class="text-base font-bold text-slate-900">Daftar Peserta (${filtered.length} tampil · ${state.peserta.length} total)</h3>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input id="searchPlayer" type="text" value="${escapeHtml(searchQuery)}" placeholder="Cari nama..." class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <select id="filterPool" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="ALL" ${filterPool === 'ALL' ? 'selected' : ''}>Semua Pool</option>
+                  <option value="A" ${filterPool === 'A' ? 'selected' : ''}>POOL A</option>
+                  <option value="B" ${filterPool === 'B' ? 'selected' : ''}>POOL B</option>
+                  <option value="C" ${filterPool === 'C' ? 'selected' : ''}>POOL C</option>
+                  <option value="D" ${filterPool === 'D' ? 'selected' : ''}>POOL D</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="min-w-[580px] w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th class="py-2.5 px-3 w-14">No</th>
+                    <th class="py-2.5 px-3">Nama Peserta</th>
+                    <th class="py-2.5 px-3 w-36">Pool</th>
+                    <th class="py-2.5 px-3 w-44 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${filtered.length ? filtered.map((p, idx) => `
+                    <tr>
+                      <td class="py-2.5 px-3 text-slate-500">${idx + 1}</td>
+                      <td class="py-2.5 px-3">
+                        <input type="text" value="${escapeHtml(p.nama)}" data-player-id="${p.id}" ${state.locked ? 'disabled' : ''} class="player-name-input w-full rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:bg-slate-50" />
+                      </td>
+                      <td class="py-2.5 px-3">
+                        <span class="inline-flex items-center rounded-full ${p.pool ? 'bg-slate-100 border-slate-200 text-slate-700' : 'bg-amber-50 border-amber-200 text-amber-800'} border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap">
+                          ${p.pool ? `POOL ${escapeHtml(p.pool)}` : 'Belum Diundi'}
+                        </span>
+                      </td>
+                      <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                          <button type="button" data-edit-id="${p.id}" ${state.locked ? 'disabled' : ''} class="edit-player-btn rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 disabled:opacity-40 px-3 py-1.5 text-xs font-semibold text-sky-700">Edit</button>
+                          <button type="button" data-delete-id="${p.id}" ${state.locked ? 'disabled' : ''} class="delete-player-btn rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 disabled:opacity-40 px-3 py-1.5 text-xs font-semibold text-rose-700">Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('') : `
+                    <tr><td colspan="4" class="py-6 text-center text-sm text-slate-400">Tidak ada peserta yang cocok.</td></tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderPoolTab(poolKey) {
+      const standings = computeStandings(poolKey);
+      const matches = state.pools[poolKey]?.matches || [];
+
+      return `
+        <section class="space-y-4 sm:space-y-5">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Klasemen POOL ${poolKey}</h2>
+                <p class="text-xs text-slate-500">1 gim menang = 1 poin · Tie-break: Skor Tertinggi → Head-to-Head → Undi Rank / Lolos.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-500">${standings.length} peserta</span>
+                <button id="btnUndiRankPool" type="button" ${state.locked || standings.length < 2 ? 'disabled' : ''} class="rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-40 text-white px-3.5 py-2 text-xs font-semibold transition">Undi Rank / Lolos</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="min-w-[820px] w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-800 text-white text-xs uppercase">
+                    <th class="py-2.5 px-3 w-16">ID</th>
+                    <th class="py-2.5 px-3">Nama pemain</th>
+                    <th class="py-2.5 px-2 text-center">Main</th>
+                    <th class="py-2.5 px-2 text-center">Menang</th>
+                    <th class="py-2.5 px-2 text-center">Kalah</th>
+                    <th class="py-2.5 px-2 text-center">Poin</th>
+                    <th class="py-2.5 px-2 text-center">Gim W</th>
+                    <th class="py-2.5 px-2 text-center">Skor</th>
+                    <th class="py-2.5 px-2 text-center">Rank</th>
+                    <th class="py-2.5 px-2 text-center">Undian</th>
+                    <th class="py-2.5 px-3 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${standings.length ? standings.map((row) => {
+                    const isLolos = row.isDetermined && row.status === 'LOLOS';
+                    const isPending = !row.isDetermined;
+                    return `
+                      <tr class="${isPending ? 'bg-slate-50/60' : isLolos ? 'bg-emerald-50/60' : 'bg-rose-50/35'}">
+                        <td class="py-2.5 px-3 font-semibold bg-amber-50/80 text-slate-800">${escapeHtml(row.idCode)}</td>
+                        <td class="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(row.nama)}</td>
+                        <td class="py-2.5 px-2 text-center">${row.main}</td>
+                        <td class="py-2.5 px-2 text-center text-emerald-700 font-semibold">${row.menang}</td>
+                        <td class="py-2.5 px-2 text-center text-rose-700">${row.kalah}</td>
+                        <td class="py-2.5 px-2 text-center font-bold">${row.poin}</td>
+                        <td class="py-2.5 px-2 text-center">${row.gimMenang}</td>
+                        <td class="py-2.5 px-2 text-center">${row.skorDiraih}</td>
+                        <td class="py-2.5 px-2 text-center font-extrabold text-slate-900">${escapeHtml(String(row.rank))}</td>
+                        <td class="py-2.5 px-2 text-center bg-amber-50/80 text-slate-700 font-medium">${row.undianNo}</td>
+                        <td class="py-2.5 px-3 text-center text-xs font-extrabold tracking-wide whitespace-nowrap ${isPending ? 'bg-slate-100 text-slate-500' : isLolos ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${escapeHtml(row.status)}</td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr><td colspan="11" class="py-5 text-center text-slate-400">Belum ada peserta di Pool ${poolKey}.</td></tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-sky-50 px-3.5 py-2.5 rounded-lg border border-sky-100">
+              <h3 class="text-sm font-bold uppercase tracking-wide text-slate-900">Jadwal dan Hasil – POOL ${poolKey}</h3>
+              <span class="text-xs font-semibold text-slate-600 whitespace-nowrap">Total ${matches.length} Pertandingan</span>
+            </div>
+            <div class="table-scroll">
+              <table class="min-w-[980px] w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-800 text-white text-xs uppercase">
+                    <th class="py-2.5 px-3 w-20">Laga</th>
+                    <th class="py-2.5 px-3">Pemain 1</th>
+                    <th class="py-2.5 px-3">Pemain 2</th>
+                    <th class="py-2.5 px-2 text-center">Gim 1</th>
+                    <th class="py-2.5 px-2 text-center">Gim 2</th>
+                    <th class="py-2.5 px-2 text-center">Gim 3</th>
+                    <th class="py-2.5 px-2 text-center">Gim 4</th>
+                    <th class="py-2.5 px-2 text-center">Gim 5</th>
+                    <th class="py-2.5 px-3 text-center">Hasil</th>
+                    <th class="py-2.5 px-3 text-center">Skor Diraih</th>
+                    <th class="py-2.5 px-3">Pemenang</th>
+                    <th class="py-2.5 px-3 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${matches.length ? matches.map((m, i) => {
+                    const res = computeMatchResult(m.p1, m.p2, m.games || []);
+                    const lagaCode = `${poolKey}-${String(i + 1).padStart(2, '0')}`;
+                    return `
+                      <tr>
+                        <td class="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(lagaCode)}</td>
+                        <td class="py-2.5 px-3 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(m.p1)}</td>
+                        <td class="py-2.5 px-3 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(m.p2)}</td>
+                        ${[0, 1, 2, 3, 4].map((gIdx) => `
+                          <td class="py-2 px-1 text-center">
+                            <input type="text" value="${escapeHtml(m.games?.[gIdx] || '')}" data-pool="${poolKey}" data-match-id="${m.id}" data-game-idx="${gIdx}" ${state.locked ? 'disabled' : ''} class="pool-game-input w-16 rounded border border-slate-300 px-1.5 py-1.5 text-center text-xs disabled:bg-slate-100" />
+                          </td>
+                        `).join('')}
+                        <td class="py-2.5 px-3 text-center font-bold">${escapeHtml(res.scoreText)}</td>
+                        <td class="py-2.5 px-3 text-center text-slate-700 whitespace-nowrap">${escapeHtml(res.totalScoreText)}</td>
+                        <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(res.winner || '-')}</td>
+                        <td class="py-2.5 px-3 text-center text-xs font-semibold whitespace-nowrap ${res.status === 'Selesai' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'}">${escapeHtml(res.status)}</td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr><td colspan="12" class="py-5 text-center text-slate-400">Belum ada jadwal pertandingan di Pool ${poolKey}.</td></tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderBabakGugurTab() {
+      const tree = computeKnockoutTree();
+      const matchRows = [
+        ...tree.qfResults.map((m) => ({ section: 'qf', code: m.id, p1: m.p1, p2: m.p2, games: m.games, res: m.res })),
+        ...tree.sfResults.map((m) => ({ section: 'sf', code: m.id, p1: m.p1, p2: m.p2, games: m.games, res: m.res })),
+        { section: 'final', code: tree.finalMatch.id, p1: tree.finalMatch.p1, p2: tree.finalMatch.p2, games: tree.finalMatch.games, res: tree.finalMatch.res },
+        { section: 'thirdPlace', code: tree.tpMatch.id, p1: tree.tpMatch.p1, p2: tree.tpMatch.p2, games: tree.tpMatch.games, res: tree.tpMatch.res }
+      ];
+
+      const juara1 = tree.finalMatch.res.winner || '-';
+      const juara2 = tree.finalMatch.res.loser || '-';
+      const juara3 = tree.tpMatch.res.winner || '-';
+      const juara4 = tree.tpMatch.res.loser || '-';
+
+      const qfSlots = [
+        { seed: tree.qfResults[0]?.seed1 || 'A1', name: tree.qfResults[0]?.p1 || 'A1', pairClass: 'pair-1' },
+        { seed: tree.qfResults[0]?.seed2 || 'B2', name: tree.qfResults[0]?.p2 || 'B2', pairClass: 'pair-1' },
+        { seed: tree.qfResults[1]?.seed1 || 'C1', name: tree.qfResults[1]?.p1 || 'C1', pairClass: 'pair-2' },
+        { seed: tree.qfResults[1]?.seed2 || 'D2', name: tree.qfResults[1]?.p2 || 'D2', pairClass: 'pair-2' },
+        { seed: tree.qfResults[2]?.seed1 || 'B1', name: tree.qfResults[2]?.p1 || 'B1', pairClass: 'pair-3' },
+        { seed: tree.qfResults[2]?.seed2 || 'A2', name: tree.qfResults[2]?.p2 || 'A2', pairClass: 'pair-3' },
+        { seed: tree.qfResults[3]?.seed1 || 'D1', name: tree.qfResults[3]?.p1 || 'D1', pairClass: 'pair-4' },
+        { seed: tree.qfResults[3]?.seed2 || 'C2', name: tree.qfResults[3]?.p2 || 'C2', pairClass: 'pair-4' }
+      ];
+
+      const sfSlots = [
+        { code: 'SF1', name: tree.qfResults[0]?.res.winner || 'Menunggu QF1' },
+        { code: 'SF2', name: tree.qfResults[1]?.res.winner || 'Menunggu QF2' },
+        { code: 'SF3', name: tree.qfResults[2]?.res.winner || 'Menunggu QF3' },
+        { code: 'SF4', name: tree.qfResults[3]?.res.winner || 'Menunggu QF4' }
+      ];
+
+      const finalSlots = [
+        { code: 'F1', name: tree.sfResults[0]?.res.winner || 'Menunggu SF1' },
+        { code: 'F2', name: tree.sfResults[1]?.res.winner || 'Menunggu SF2' }
+      ];
+
+      return `
+        <section class="space-y-4 sm:space-y-5">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="bracket-wrapper">
+              <div class="bracket-sheet">
+                <div class="bracket-top-title">BAGAN</div>
+                <div class="bracket-grid">
+                  <div class="bracket-col">
+                    <div class="bracket-col-header">8 BESAR (PEREMPAT FINAL)</div>
+                    <div class="bracket-col-body">
+                      ${[0, 2, 4, 6].map((startIdx) => `
+                        <div class="bracket-match-pair">
+                          ${[qfSlots[startIdx], qfSlots[startIdx + 1]].map((s) => `
+                            <div class="bracket-box ${s.pairClass || ''}">${escapeHtml(`${s.seed}: ${s.name}`)}</div>
+                          `).join('')}
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="bracket-conn-col"><div class="bracket-conn-body">${[0,1,2,3].map(() => `<div class="bracket-conn-group"><div class="bracket-conn-top"></div><div class="bracket-conn-bottom"></div></div>`).join('')}</div></div>
+                  <div class="bracket-col">
+                    <div class="bracket-col-header">SEMI FINAL</div>
+                    <div class="bracket-col-body">
+                      ${[0, 2].map((startIdx) => `
+                        <div class="bracket-match-pair">
+                          ${[sfSlots[startIdx], sfSlots[startIdx + 1]].map((s) => `
+                            <div class="bracket-box">${escapeHtml(`${s.code}: ${s.name}`)}</div>
+                          `).join('')}
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="bracket-conn-col"><div class="bracket-conn-body">${[0,1].map(() => `<div class="bracket-conn-group sf-to-final"><div class="bracket-conn-top"></div><div class="bracket-conn-bottom"></div></div>`).join('')}</div></div>
+                  <div class="bracket-col">
+                    <div class="bracket-col-header">FINAL</div>
+                    <div class="bracket-col-body">
+                      <div class="bracket-match-pair">
+                        ${finalSlots.map((s) => `<div class="bracket-box">${escapeHtml(`${s.code}: ${s.name}`)}</div>`).join('')}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bracket-conn-col"><div class="bracket-conn-body"><div class="bracket-conn-group final-to-champ champ-conn"><div class="bracket-conn-top"></div><div class="bracket-conn-bottom"></div></div></div></div>
+                  <div class="bracket-col">
+                    <div class="bracket-col-header bg-transparent border-transparent"></div>
+                    <div class="bracket-col-body" style="justify-content: center;">
+                      <div class="bracket-box champion">${escapeHtml(`Juara I: ${juara1}`)}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold uppercase tracking-wide text-slate-900 bg-sky-50 px-3 py-2 rounded-lg border border-sky-100">Input Hasil Babak Gugur</h3>
+            <div class="table-scroll">
+              <table class="min-w-[880px] w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-900 text-white text-xs uppercase">
+                    <th class="py-2.5 px-3">Laga</th>
+                    <th class="py-2.5 px-3">Pemain 1</th>
+                    <th class="py-2.5 px-3">Pemain 2</th>
+                    <th class="py-2.5 px-2 text-center">Gim 1</th>
+                    <th class="py-2.5 px-2 text-center">Gim 2</th>
+                    <th class="py-2.5 px-2 text-center">Gim 3</th>
+                    <th class="py-2.5 px-2 text-center">Gim 4</th>
+                    <th class="py-2.5 px-2 text-center">Gim 5</th>
+                    <th class="py-2.5 px-3 text-center">Hasil</th>
+                    <th class="py-2.5 px-3">Pemenang</th>
+                    <th class="py-2.5 px-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${matchRows.map((row) => `
+                    <tr>
+                      <td class="py-2.5 px-3 font-semibold whitespace-nowrap">${escapeHtml(row.code)}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(row.p1)}</td>
+                      <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(row.p2)}</td>
+                      ${[0, 1, 2, 3, 4].map((gIdx) => `
+                        <td class="py-2 px-1 text-center">
+                          <input type="text" value="${escapeHtml(row.games?.[gIdx] || '')}" data-ko-section="${row.section}" data-ko-code="${row.code}" data-game-idx="${gIdx}" ${state.locked ? 'disabled' : ''} class="ko-game-input w-16 rounded border border-amber-300 bg-amber-50 px-1.5 py-1.5 text-center text-xs disabled:bg-slate-100" />
+                        </td>
+                      `).join('')}
+                      <td class="py-2.5 px-3 text-center font-bold">${row.res.scoreText}</td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(row.res.winner || '-')}</td>
+                      <td class="py-2.5 px-3 text-xs font-semibold whitespace-nowrap ${row.res.status === 'Selesai' ? 'bg-emerald-50 text-emerald-700' : 'text-slate-500'}">${row.res.status}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3 max-w-2xl">
+            <h3 class="text-sm font-bold uppercase tracking-wide text-slate-900 bg-sky-50 px-3 py-2 rounded-lg border border-sky-100">Resume Juara</h3>
+            <div class="table-scroll">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-800 text-white text-xs uppercase">
+                    <th class="py-2.5 px-4">Peringkat</th>
+                    <th class="py-2.5 px-4">Nama Pemain</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <tr class="bg-emerald-50"><td class="py-2.5 px-4 font-bold">Juara 1</td><td class="py-2.5 px-4 font-bold text-emerald-900">${escapeHtml(juara1)}</td></tr>
+                  <tr><td class="py-2.5 px-4 font-semibold">Juara 2</td><td class="py-2.5 px-4">${escapeHtml(juara2)}</td></tr>
+                  <tr><td class="py-2.5 px-4 font-semibold">Juara 3</td><td class="py-2.5 px-4">${escapeHtml(juara3)}</td></tr>
+                  <tr><td class="py-2.5 px-4 font-semibold">Juara 4</td><td class="py-2.5 px-4">${escapeHtml(juara4)}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `tab-btn rounded-lg px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition shrink-0 ${
+          active ? 'bg-sky-700 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
+        }`;
+        btn.onclick = () => { state.activeTab = btn.dataset.tab; saveState({ pushToSheet: false }); render(); };
+      });
+
+      const lockBtn = document.getElementById('btnToggleLock');
+      if (lockBtn) {
+        lockBtn.textContent = state.locked ? 'Buka Kunci' : 'Kunci Edit';
+        lockBtn.onclick = async () => {
+          if (state.locked) {
+            const ok = await requestAdminPassword();
+            if (!ok) return;
+            state.locked = false;
+            saveState({ pushToSheet: false });
+            render();
+            showToast('Mode edit dibuka (Admin).', 'success');
+          } else {
+            const approved = await requestApproval({ title: 'Kunci Dashboard', message: 'Kunci kembali dashboard?', confirmLabel: 'Ya, Kunci' });
+            if (!approved) return;
+            state.locked = true;
+            saveState({ pushToSheet: false });
+            render();
+            showToast('Dashboard dikunci.', 'info');
+          }
+        };
+      }
+
+      const saveBtn = document.getElementById('btnManualSave');
+      if (saveBtn) saveBtn.onclick = () => saveState({ notify: true, source: 'manual', pushToSheet: true });
+
+      const shareUrlBtn = document.getElementById('btnShareUrl');
+      if (shareUrlBtn) {
+        shareUrlBtn.onclick = async () => {
+          const shareObj = new URL(window.location.href);
+          if (sheetConfig.url) {
+            shareObj.searchParams.set('sheet', sheetConfig.url);
+            if (sheetConfig.token) shareObj.searchParams.set('token', sheetConfig.token);
+            else shareObj.searchParams.delete('token');
+          }
+          const shareUrl = shareObj.toString();
+          try {
+            if (navigator.share) {
+              await navigator.share({
+                title: document.title || 'Dashboard Turnamen Tenis Meja 2026',
+                text: 'Pantau klasemen, jadwal, dan bagan turnamen:',
+                url: shareUrl
+              });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+          try {
+            const temp = document.createElement('textarea');
+            temp.value = shareUrl;
+            temp.setAttribute('readonly', '');
+            temp.style.position = 'fixed';
+            temp.style.left = '-9999px';
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(
+              sheetConfig.url
+                ? 'Link URL (termasuk sinkronisasi Sheet) berhasil disalin!'
+                : 'Link URL berhasil disalin!',
+              'success'
+            );
+          } catch (_) {
+            showToast('Gagal menyalin URL.', 'error');
+          }
+        };
+      }
+
+      const sheetCfgBtn = document.getElementById('btnSheetConfig');
+      const sheetModal = document.getElementById('sheetConfigModal');
+      const closeSheetBtn = document.getElementById('btnCloseSheetModal');
+      const saveSheetCfgBtn = document.getElementById('btnSaveSheetConfig');
+      const testSheetPullBtn = document.getElementById('btnTestSheetPull');
+      const syncNowBtn = document.getElementById('btnSyncNow');
+
+      const openSheetModal = () => {
+        if (!sheetModal) return;
+        const urlInput = document.getElementById('inputSheetWebhookUrl');
+        const tokenInput = document.getElementById('inputSheetToken');
+        const autoInput = document.getElementById('inputSheetAutoSync');
+        if (urlInput) urlInput.value = sheetConfig.url;
+        if (tokenInput) tokenInput.value = sheetConfig.token;
+        if (autoInput) autoInput.checked = sheetConfig.autoSync;
+        sheetModal.classList.remove('hidden');
+        sheetModal.classList.add('flex');
+        sheetModal.style.display = 'flex';
+      };
+
+      const closeSheetModal = () => {
+        if (!sheetModal) return;
+        sheetModal.classList.add('hidden');
+        sheetModal.classList.remove('flex');
+        sheetModal.style.display = 'none';
+      };
+
+      if (sheetCfgBtn) sheetCfgBtn.onclick = openSheetModal;
+      if (closeSheetBtn) closeSheetBtn.onclick = closeSheetModal;
+
+      if (saveSheetCfgBtn) {
+        saveSheetCfgBtn.onclick = async () => {
+          const urlInput = document.getElementById('inputSheetWebhookUrl');
+          const tokenInput = document.getElementById('inputSheetToken');
+          const autoInput = document.getElementById('inputSheetAutoSync');
+          saveSheetConfig({
+            url: urlInput ? urlInput.value : '',
+            token: tokenInput ? tokenInput.value : '',
+            autoSync: autoInput ? autoInput.checked : true
+          });
+          closeSheetModal();
+          await syncWithGoogleSheet({ direction: 'pull', silent: false });
+        };
+      }
+
+      if (testSheetPullBtn) {
+        testSheetPullBtn.onclick = async () => {
+          const urlInput = document.getElementById('inputSheetWebhookUrl');
+          const tokenInput = document.getElementById('inputSheetToken');
+          const autoInput = document.getElementById('inputSheetAutoSync');
+          saveSheetConfig({
+            url: urlInput ? urlInput.value : '',
+            token: tokenInput ? tokenInput.value : '',
+            autoSync: autoInput ? autoInput.checked : true
+          });
+          await syncWithGoogleSheet({ direction: 'pull', silent: false });
+        };
+      }
+
+      if (syncNowBtn) {
+        syncNowBtn.onclick = () => {
+          if (!sheetConfig.url) {
+            showToast('Atur Web App URL Google Sheet terlebih dahulu di menu Sheet Sync.', 'error');
+            return;
+          }
+          syncWithGoogleSheet({ direction: 'pull', silent: false });
+        };
+      }
+
+      ['btnResetPeserta', 'btnResetDemo'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.disabled = Boolean(state.locked);
+        el.classList.toggle('opacity-40', Boolean(state.locked));
+        el.classList.toggle('cursor-not-allowed', Boolean(state.locked));
+      });
+
+      const resetPesertaBtn = document.getElementById('btnResetPeserta');
+      if (resetPesertaBtn) {
+        resetPesertaBtn.onclick = async () => {
+          if (state.locked) return;
+          const approved = await requestApproval({ title: 'Reset Seluruh Peserta', message: 'Kosongkan semua peserta?', confirmLabel: 'Ya, Hapus', variant: 'danger' });
+          if (!approved) return;
+          state.peserta = [];
+          state.rankTiebreak = { A: [], B: [], C: [], D: [] };
+          POOL_KEYS.forEach((p) => ensurePoolSchedule(p));
+          saveState();
+          render();
+        };
+      }
+
+      const undiCardBtn = document.getElementById('btnUndiPoolCard');
+      if (undiCardBtn) {
+        undiCardBtn.onclick = async () => {
+          if (state.locked) return;
+          const approved = await requestApproval({ title: 'Undi Ulang Pool', message: 'Acak ulang pembagian Pool A–D?', confirmLabel: 'Ya, Undi' });
+          if (!approved) return;
+          const shuffled = [...state.peserta].sort(() => Math.random() - 0.5);
+          shuffled.forEach((p, idx) => { p.pool = POOL_KEYS[idx % POOL_KEYS.length]; });
+          state.peserta = shuffled.map((p, idx) => ({ ...p, id: idx + 1 }));
+          state.rankTiebreak = { A: [], B: [], C: [], D: [] };
+          POOL_KEYS.forEach((p) => ensurePoolSchedule(p));
+          saveState();
+          render();
+          showToast('Undian pool selesai.', 'success');
+        };
+      }
+
+      const resetDemoBtn = document.getElementById('btnResetDemo');
+      if (resetDemoBtn) {
+        resetDemoBtn.onclick = async () => {
+          if (state.locked) return;
+          const approved = await requestApproval({ title: 'Reset Data', message: 'Kembalikan ke data awal (kosong)?', confirmLabel: 'Ya, Reset', variant: 'danger' });
+          if (!approved) return;
+          state = createInitialState();
+          saveState();
+          render();
+        };
+      }
+
+      const searchEl = document.getElementById('searchPlayer');
+      if (searchEl) searchEl.oninput = (e) => { searchQuery = e.target.value; render(); };
+
+      const filterEl = document.getElementById('filterPool');
+      if (filterEl) filterEl.onchange = (e) => { filterPool = e.target.value; render(); };
+
+      document.querySelectorAll('.jump-pool-btn').forEach((btn) => {
+        btn.onclick = () => { state.activeTab = btn.dataset.jumpPool; saveState({ pushToSheet: false }); render(); };
+      });
+
+      document.querySelectorAll('.pool-add-btn').forEach((btn) => {
+        btn.onclick = async (e) => {
+          if (state.locked) return;
+          const poolKey = e.currentTarget.dataset.addPool;
+          if (!POOL_KEYS.includes(poolKey)) return;
+
+          const nama = await requestPlayerNameModal({
+            title: `Tambah Peserta ke POOL ${poolKey}`,
+            description: `Masukkan nama peserta baru untuk POOL ${poolKey}.`,
+            initialValue: '',
+            confirmLabel: 'Tambah'
+          });
+          if (!nama) return;
+
+          state.peserta.push({ id: state.peserta.length + 1, nama, pool: poolKey });
+          state.rankTiebreak[poolKey] = [];
+          ensurePoolSchedule(poolKey);
+          saveState();
+          render();
+          showToast(`"${nama}" ditambahkan ke POOL ${poolKey}.`, 'success');
+        };
+      });
+
+      const modeSingleBtn = document.getElementById('modeSinglePlayer');
+      if (modeSingleBtn) modeSingleBtn.onclick = () => { addPlayerMode = 'SINGLE'; render(); };
+
+      const modeBulkBtn = document.getElementById('modeBulkPlayer');
+      if (modeBulkBtn) modeBulkBtn.onclick = () => { addPlayerMode = 'BULK'; render(); };
+
+      const addBtn = document.getElementById('btnAddPlayer');
+      if (addBtn) {
+        addBtn.onclick = () => {
+          if (state.locked) return;
+          const singleRaw = document.getElementById('inputNewPlayer')?.value?.trim() || '';
+          const bulkRaw = document.getElementById('inputBulkPlayer')?.value?.trim() || '';
+          const parseNames = (t) => t.split(/[\r\n,]+/).map((n) => n.trim()).filter(Boolean);
+          const names = addPlayerMode === 'BULK' ? parseNames(bulkRaw) : [...(singleRaw ? [singleRaw] : []), ...parseNames(bulkRaw)];
+          if (!names.length) return showToast('Masukkan nama peserta terlebih dahulu.', 'error');
+          names.forEach((nama) => state.peserta.push({ id: state.peserta.length + 1, nama, pool: null }));
+          POOL_KEYS.forEach((p) => ensurePoolSchedule(p));
+          saveState();
+          render();
+          showToast(`${names.length} peserta ditambahkan.`, 'success');
+        };
+      }
+
+      document.querySelectorAll('.player-name-input').forEach((inp) => {
+        inp.onchange = (e) => {
+          if (state.locked) return;
+          const target = state.peserta.find((p) => p.id === Number(e.target.dataset.playerId));
+          if (!target) return;
+          target.nama = e.target.value.trim();
+          if (target.pool) state.rankTiebreak[target.pool] = [];
+          POOL_KEYS.forEach((p) => ensurePoolSchedule(p));
+          saveState();
+          render();
+        };
+      });
+
+      document.querySelectorAll('.edit-player-btn').forEach((btn) => {
+        btn.onclick = async (e) => {
+          if (state.locked) return;
+          const id = Number(e.currentTarget.dataset.editId);
+          const target = state.peserta.find((p) => p.id === id);
+          if (!target) return;
+
+          const newName = await requestPlayerNameModal({
+            title: 'Edit Nama Peserta',
+            description: 'Masukkan nama baru peserta di bawah ini.',
+            initialValue: target.nama,
+            confirmLabel: 'Simpan'
+          });
+          if (newName === null || newName === target.nama) return;
+
+          target.nama = newName;
+          if (target.pool) state.rankTiebreak[target.pool] = [];
+          POOL_KEYS.forEach((p) => ensurePoolSchedule(p));
+          saveState();
+          render();
+          showToast(`Nama peserta diubah menjadi "${newName}".`, 'success');
+        };
+      });
+
+      document.querySelectorAll('.delete-player-btn').forEach((btn) => {
+        btn.onclick = async (e) => {
+          if (state.locked) return;
+          const id = Number(e.currentTarget.dataset.deleteId);
+          const target = state.peserta.find((p) => p.id === id);
+          if (!target) return;
+          const approved = await requestApproval({ title: 'Hapus Peserta', message: `Hapus "${target.nama}"?`, confirmLabel: 'Hapus', variant: 'danger' });
+          if (!approved) return;
+          if (target.pool) state.rankTiebreak[target.pool] = [];
+          state.peserta = state.peserta.filter((p) => p.id !== id).map((p, i) => ({ ...p, id: i + 1 }));
+          POOL_KEYS.forEach((p) => ensurePoolSchedule(p));
+          saveState();
+          render();
+        };
+      });
+
+      document.querySelectorAll('.pool-game-input').forEach((inp) => {
+        inp.onchange = (e) => {
+          if (state.locked) return;
+          const poolKey = e.target.dataset.pool;
+          const match = state.pools[poolKey]?.matches?.find((m) => m.id === e.target.dataset.matchId);
+          if (!match) return;
+          match.games[Number(e.target.dataset.gameIdx)] = e.target.value.trim();
+          state.rankTiebreak[poolKey] = [];
+          saveState();
+          render();
+        };
+      });
+
+      const undiRankBtn = document.getElementById('btnUndiRankPool');
+      if (undiRankBtn) {
+        undiRankBtn.onclick = async () => {
+          if (state.locked) return;
+          const activePool = state.activeTab?.startsWith('POOL_') ? state.activeTab.replace('POOL_', '') : null;
+          if (!activePool) return;
+          const approved = await requestApproval({ title: `Undi Rank POOL ${activePool}`, message: 'Acak urutan peringkat pool?', confirmLabel: 'Undi Rank' });
+          if (!approved) return;
+          const players = state.peserta.filter((p) => p.pool === activePool && p.nama.trim()).map((p) => p.nama.trim());
+          state.rankTiebreak[activePool] = [...players].sort(() => Math.random() - 0.5);
+          saveState();
+          render();
+        };
+      }
+
+      document.querySelectorAll('.ko-game-input').forEach((inp) => {
+        inp.onchange = (e) => {
+          if (state.locked) return;
+          const { koSection: section, koCode: code, gameIdx } = e.target.dataset;
+          const val = e.target.value.trim();
+          if (section === 'qf') { const m = state.knockout.qf.find((x) => x.id === code); if (m) m.games[Number(gameIdx)] = val; }
+          else if (section === 'sf') { const m = state.knockout.sf.find((x) => x.id === code); if (m) m.games[Number(gameIdx)] = val; }
+          else if (section === 'final') { state.knockout.final.games[Number(gameIdx)] = val; }
+          else if (section === 'thirdPlace') { state.knockout.thirdPlace.games[Number(gameIdx)] = val; }
+          saveState();
+          render();
+        };
+      });
+    }
+
+    function render() {
+      const container = document.getElementById('appContent');
+      if (!container) return;
+
+      if (state.activeTab === 'PESERTA') container.innerHTML = renderPesertaTab();
+      else if (state.activeTab === 'POOL_A') container.innerHTML = renderPoolTab('A');
+      else if (state.activeTab === 'POOL_B') container.innerHTML = renderPoolTab('B');
+      else if (state.activeTab === 'POOL_C') container.innerHTML = renderPoolTab('C');
+      else if (state.activeTab === 'POOL_D') container.innerHTML = renderPoolTab('D');
+      else container.innerHTML = renderBabakGugurTab();
+
+      bindEvents();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      render();
+      startAutoSave();
+      startSheetAutoSync();
+      if (sheetConfig.url) syncWithGoogleSheet({ direction: 'pull', silent: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveState({ source: 'auto', pushToSheet: false });
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (autoSaveTimerId !== null) clearInterval(autoSaveTimerId);
+      saveState({ source: 'auto', pushToSheet: false });
+    });
+  </script>
+</body>
+</html>
